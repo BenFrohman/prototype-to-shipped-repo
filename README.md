@@ -56,11 +56,99 @@ Copy `skill/SKILL.md` into your Grok Bot skills directory as `prototype-to-shipp
 
 ## Verified results
 
-RESULTS_PLACEHOLDER
+All outputs below come from real local runs recorded in [`results/`](results/) by `python3 scripts/collect_results.py`.
+
+**Unit tests** (`PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v`):
+
+```
+test_clean_repo_json_schema (test_preship_audit.CleanRepoTests.test_clean_repo_json_schema) ... ok
+test_clean_repo_passes_text (test_preship_audit.CleanRepoTests.test_clean_repo_passes_text) ... ok
+test_env_example_is_allowed (test_preship_audit.CleanRepoTests.test_env_example_is_allowed) ... ok
+test_allowlist_exempts_intentional_fixture (test_preship_audit.DirtyRepoTests.test_allowlist_exempts_intentional_fixture) ... ok
+test_dirty_repo_detects_every_planted_secret (test_preship_audit.DirtyRepoTests.test_dirty_repo_detects_every_planted_secret) ... ok
+test_dirty_repo_detects_missing_license_env_and_artifacts (test_preship_audit.DirtyRepoTests.test_dirty_repo_detects_missing_license_env_and_artifacts) ... ok
+test_dirty_repo_fails (test_preship_audit.DirtyRepoTests.test_dirty_repo_fails) ... ok
+test_env_removed_from_head_still_found_in_history (test_preship_audit.DirtyRepoTests.test_env_removed_from_head_still_found_in_history) ... ok
+test_ignored_local_env_only_warns (test_preship_audit.DirtyRepoTests.test_ignored_local_env_only_warns) ... ok
+test_missing_ci_workflow_fails (test_preship_audit.DirtyRepoTests.test_missing_ci_workflow_fails) ... ok
+test_secret_removed_from_head_still_found_in_history (test_preship_audit.DirtyRepoTests.test_secret_removed_from_head_still_found_in_history) ... ok
+test_secret_values_are_never_printed (test_preship_audit.DirtyRepoTests.test_secret_values_are_never_printed) ... ok
+test_untracked_unignored_env_fails (test_preship_audit.DirtyRepoTests.test_untracked_unignored_env_fails) ... ok
+test_bad_target_exit_2 (test_preship_audit.MiscTests.test_bad_target_exit_2) ... ok
+test_non_git_folder_warns_but_scans (test_preship_audit.MiscTests.test_non_git_folder_warns_but_scans) ... ok
+test_output_file_written (test_preship_audit.MiscTests.test_output_file_written) ... ok
+test_this_repository_is_clean (test_preship_audit.MiscTests.test_this_repository_is_clean) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests
+
+OK
+```
+
+**Self-audit of this repository** (`python3 scripts/preship_audit.py .`):
+
+```
+PRE-SHIP AUDIT  /workspace/prototype-to-shipped-repo
+git repository: yes   tracked files: 23   untracked (not ignored): 0
+------------------------------------------------------------------------
+[PASS] required files & MIT license  (1 CI workflow file(s))
+[PASS] clean working tree
+[PASS] .gitignore hygiene
+[PASS] secrets in working tree & index  (23 file(s) scanned)
+[PASS] secrets in full git history  (7 commit(s), 38 unique blob(s) scanned)
+[PASS] heavy artifacts & binaries
+[PASS] artifacts in git history
+------------------------------------------------------------------------
+RESULT: CLEAN - ready for the remaining pre-ship gates  |  7/7 checks passed, 0 fail, 0 warn
+```
+
+The history-scan counts above reflect the commit history at the time the report was recorded.
+
+**Demo: a planted dirty repository** (fake credentials assembled at runtime, shown masked):
+
+```
+PRE-SHIP AUDIT  ./demo-dirty
+git repository: yes   tracked files: 6   untracked (not ignored): 0
+------------------------------------------------------------------------
+[FAIL] required files & MIT license  (0 CI workflow file(s))
+[PASS] clean working tree
+[WARN] .gitignore hygiene
+[FAIL] secrets in working tree & index  (6 file(s) scanned)
+[FAIL] secrets in full git history  (4 commit(s), 8 unique blob(s) scanned)
+[FAIL] heavy artifacts & binaries
+[PASS] artifacts in git history
+------------------------------------------------------------------------
+  FAIL  LICENSE: required file missing: LICENSE
+  FAIL  .github/workflows/: no CI workflow (*.yml / *.yaml) found
+  WARN  .gitignore: .gitignore does not ignore .env (suggested: .env)
+  WARN  .gitignore: .gitignore does not ignore virtualenvs (suggested: .venv/)
+  WARN  .gitignore: .gitignore does not ignore node_modules (suggested: node_modules/)
+  WARN  .gitignore: .gitignore does not ignore build output (suggested: target/)
+  FAIL  .env: .env file is tracked by git
+  FAIL  settings.py line 1: github-token detected in tracked file [ghp_************]
+  FAIL  .env: .env file appears in git history (removing it from HEAD is not enough: rewrite history or rotate the credentials)
+  FAIL  settings.py line 1: github-token detected in git history (commit 8dd0d2539516) [ghp_************]
+  FAIL  old_config.py line 1: xai-api-key detected in git history (commit 7017a45f0ed7) [xai-************]
+  FAIL  .venv/lib/mod.py: file inside '.venv/' is tracked
+------------------------------------------------------------------------
+RESULT: FINDINGS - fix before git push  |  2/7 checks passed, 8 fail, 4 warn
+```
+
+![Launch card rendered from results/verification.json](results/launch_card.png)
+
 
 ## Visual playbook
 
-CARDS_PLACEHOLDER
+| Card | File |
+| --- | --- |
+| Cover | [`cards/card_01_cover.png`](cards/card_01_cover.png) |
+| 01 / The 5 pre-ship gates | [`cards/card_02_gates.png`](cards/card_02_gates.png) |
+| 02 / Secret & artifact hygiene | [`cards/card_03_secrets.png`](cards/card_03_secrets.png) |
+| 03 / Green CI + real numbers | [`cards/card_04_ci_bench.png`](cards/card_04_ci_bench.png) |
+| 04 / Drop-in Grok Bot skill | [`cards/card_05_quickstart.png`](cards/card_05_quickstart.png) |
+
+![Cover](cards/card_01_cover.png)
+
 
 ## Reproduce everything
 
