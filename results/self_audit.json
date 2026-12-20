@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "target": "/workspace/prototype-to-shipped-repo",
   "git_repository": true,
-  "tracked_files": 17,
-  "untracked_not_ignored_files": 6,
+  "tracked_files": 23,
+  "untracked_not_ignored_files": 0,
   "checks": [
     {
       "name": "required files & MIT license",
@@ -39,7 +39,7 @@
       "gate": "secrets",
       "status": "pass",
       "findings": 0,
-      "note": "3 commit(s), 17 unique blob(s) scanned"
+      "note": "4 commit(s), 31 unique blob(s) scanned"
     },
     {
       "name": "heavy artifacts & binaries",
@@ -61,7 +61,7 @@
       "check": "clean-tree",
       "severity": "warn",
       "path": ".",
-      "message": "working tree has 9 uncommitted change(s); commit or discard before the final audit so the audited tree is the shipped tree"
+      "message": "working tree has 1 uncommitted change(s); commit or discard before the final audit so the audited tree is the shipped tree"
     }
   ],
   "summary": {
