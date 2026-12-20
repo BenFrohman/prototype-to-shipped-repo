@@ -374,7 +374,7 @@ def card_05():
     rounded_panel(d, [M, top, W - M, top + 372], fill=(0x0A, 0x0B, 0x0E))
     d.text((M + 30, top + 22), "RUN THE PRE-SHIP AUDIT ON ANY REPO", font=mono(19, "Bold"), fill=CHROME)
     cmds = [
-        ("$ ", "git clone <repo-url> prototype-to-shipped-repo"),
+        ("$ ", "git clone https://github.com/BenFrohman/prototype-to-shipped-repo prototype-to-shipped-repo"),
         ("$ ", "python3 prototype-to-shipped-repo/scripts/preship_audit.py /path/to/your-repo"),
         ("$ ", "python3 prototype-to-shipped-repo/scripts/preship_audit.py . --json"),
         ("# ", "exit 0 = clean   ·   exit 1 = findings   ·   exit 2 = bad target"),
