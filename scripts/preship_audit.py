@@ -270,7 +270,7 @@ class Audit:
         for p in env_hist:
             if not self.allowed(p):
                 self.add("env-file", "fail", p, ".env file appears in git history (removing it from HEAD "
-                         "is not enough: rewrite history or rotate the credentials)", location="history")
+                         "is not enough: rewrite history or rotate the credentials)", location="git history")
         for sha, (path, c) in seen_blobs.items():
             rc, size_s = self.git("cat-file", "-s", sha)
             try:
