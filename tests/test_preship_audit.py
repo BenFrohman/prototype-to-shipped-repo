@@ -1,0 +1,269 @@
+#!/usr/bin/env python3
+"""Automated tests for scripts/preship_audit.py.
+
+Every fake credential used here is assembled at runtime from fragments, so no
+secret-shaped literal is ever stored in this repository.
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+AUDIT = REPO / "scripts" / "preship_audit.py"
+
+MIT = """MIT License
+
+Copyright (c) 2026 Benjamin Frohman
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+"""
+
+GITIGNORE = "__pycache__/\n*.pyc\n.venv/\nnode_modules/\ntarget/\n.env\n.env.*\n!.env.example\n"
+CI = "name: CI\non: [push]\njobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n"
+
+FAKE = {
+    "xai": "xai-" + "T3st" + "Q9w8E7r6T5y4U3i2",
+    "sk": "sk-" + "proj-" + "Zx9" * 8,
+    "ghp": "ghp" + "_" + "Ab1" * 12,
+    "pat": "github" + "_pat_" + "Cd2" * 14,
+    "aws": "AKI" + "A" + "ABCDEFGHIJKLMNOP",
+    "pem": "-----BEGIN " + "RSA PRIVATE KEY" + "-----",
+}
+
+
+def git(cwd, *args):
+    env = dict(os.environ, GIT_AUTHOR_NAME="Test", GIT_AUTHOR_EMAIL="test@example.invalid",
+               GIT_COMMITTER_NAME="Test", GIT_COMMITTER_EMAIL="test@example.invalid")
+    subprocess.run(["git", "-C", str(cwd), *args], check=True, env=env,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def run_audit(target, *extra):
+    p = subprocess.run([sys.executable, str(AUDIT), str(target), *extra],
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    return p.returncode, p.stdout, p.stderr
+
+
+def run_json(target, *extra):
+    rc, out, err = run_audit(target, "--json", *extra)
+    return rc, json.loads(out)
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="preship-test-"))
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def clean_repo(self, commit=True):
+        r = self.tmp / "clean"
+        (r / ".github" / "workflows").mkdir(parents=True)
+        (r / "LICENSE").write_text(MIT)
+        (r / "README.md").write_text("# Clean\n")
+        (r / ".gitignore").write_text(GITIGNORE)
+        (r / ".github" / "workflows" / "ci.yml").write_text(CI)
+        (r / "main.py").write_text("print('hello')\n")
+        (r / ".env.example").write_text("API_KEY=\n")
+        git(r, "init", "-q", "-b", "main")
+        if commit:
+            git(r, "add", "-A")
+            git(r, "commit", "-q", "-m", "clean")
+        return r
+
+
+class CleanRepoTests(Base):
+    def test_clean_repo_passes_text(self):
+        r = self.clean_repo()
+        rc, out, _ = run_audit(r)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("RESULT: CLEAN", out)
+        self.assertNotIn("[FAIL]", out)
+
+    def test_clean_repo_json_schema(self):
+        r = self.clean_repo()
+        rc, rep = run_json(r)
+        self.assertEqual(rc, 0)
+        self.assertTrue(rep["clean"])
+        self.assertEqual(rep["exit_code"], 0)
+        self.assertEqual(rep["summary"]["fail"], 0)
+        self.assertEqual(rep["summary"]["checks_total"], 7)
+        self.assertTrue(rep["git_repository"])
+
+    def test_env_example_is_allowed(self):
+        r = self.clean_repo()
+        rc, rep = run_json(r)
+        self.assertFalse([f for f in rep["findings"] if f["check"] == "env-file"])
+
+
+class DirtyRepoTests(Base):
+    def dirty_repo(self):
+        r = self.clean_repo()
+        (r / "LICENSE").unlink()
+        git(r, "rm", "-q", "--cached", "LICENSE")
+        (r / "config.py").write_text(
+            "XAI = '" + FAKE["xai"] + "'\nOPENAI = '" + FAKE["sk"] + "'\nGH = '" + FAKE["ghp"] + "'\n")
+        (r / "deploy.txt").write_text("pat=" + FAKE["pat"] + "\naws=" + FAKE["aws"] + "\n")
+        (r / "key.pem").write_text(FAKE["pem"] + "\nZmFrZQ==\n")
+        (r / ".env").write_text("TOKEN=placeholder\n")
+        (r / ".venv" / "lib").mkdir(parents=True)
+        (r / ".venv" / "lib" / "site.py").write_text("# vendored\n")
+        (r / "node_modules").mkdir()
+        (r / "node_modules" / "index.js").write_text("module.exports = 1\n")
+        (r / "module.wasm").write_bytes(b"\x00asm\x01\x00\x00\x00")
+        git(r, "add", "-A", "-f")
+        git(r, "commit", "-q", "-m", "dirty")
+        return r
+
+    def test_dirty_repo_fails(self):
+        r = self.dirty_repo()
+        rc, out, _ = run_audit(r)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("RESULT: FINDINGS", out)
+
+    def test_dirty_repo_detects_every_planted_secret(self):
+        r = self.dirty_repo()
+        rc, rep = run_json(r)
+        self.assertEqual(rc, 1)
+        pats = {f.get("pattern") for f in rep["findings"] if f["check"] == "secret-pattern"}
+        for expected in ("xai-api-key", "openai-style-sk-key", "github-token",
+                         "github-fine-grained-pat", "aws-access-key-id", "private-key-pem"):
+            self.assertIn(expected, pats)
+
+    def test_dirty_repo_detects_missing_license_env_and_artifacts(self):
+        r = self.dirty_repo()
+        _, rep = run_json(r)
+        msgs = [(f["check"], f["path"]) for f in rep["findings"] if f["severity"] == "fail"]
+        self.assertIn(("required-files", "LICENSE"), msgs)
+        self.assertIn(("env-file", ".env"), msgs)
+        self.assertTrue(any(c == "heavy-artifact" and p.startswith(".venv/") for c, p in msgs))
+        self.assertTrue(any(c == "heavy-artifact" and p.startswith("node_modules/") for c, p in msgs))
+        self.assertIn(("binary-artifact", "module.wasm"), msgs)
+
+    def test_secret_values_are_never_printed(self):
+        r = self.dirty_repo()
+        _, out, _ = run_audit(r)
+        _, jout, _ = run_audit(r, "--json")
+        for v in FAKE.values():
+            if v.startswith("-----"):
+                continue
+            self.assertNotIn(v, out)
+            self.assertNotIn(v, jout)
+
+    def test_secret_removed_from_head_still_found_in_history(self):
+        r = self.clean_repo()
+        (r / "leak.py").write_text("KEY = '" + FAKE["xai"] + "'\n")
+        git(r, "add", "-A")
+        git(r, "commit", "-q", "-m", "oops")
+        (r / "leak.py").unlink()
+        git(r, "add", "-A")
+        git(r, "commit", "-q", "-m", "remove leak")
+        rc, rep = run_json(r)
+        self.assertEqual(rc, 1)
+        hist = [f for f in rep["findings"] if f.get("location") == "git history"]
+        self.assertTrue(hist, rep["findings"])
+        rc2, rep2 = run_json(r, "--no-history")
+        self.assertEqual(rc2, 0, rep2)
+
+    def test_env_removed_from_head_still_found_in_history(self):
+        r = self.clean_repo()
+        (r / ".env").write_text("A=1\n")
+        git(r, "add", "-f", ".env")
+        git(r, "commit", "-q", "-m", "add env")
+        git(r, "rm", "-q", ".env")
+        git(r, "commit", "-q", "-m", "rm env")
+        rc, rep = run_json(r)
+        self.assertEqual(rc, 1)
+        self.assertTrue(any(f["check"] == "env-file" and f.get("location") == "git history"
+                            for f in rep["findings"]))
+
+    def test_untracked_unignored_env_fails(self):
+        r = self.clean_repo()
+        (r / ".gitignore").write_text("__pycache__/\n")
+        git(r, "commit", "-q", "-am", "loosen ignore")
+        (r / ".env").write_text("A=1\n")
+        rc, rep = run_json(r)
+        self.assertEqual(rc, 1)
+        self.assertTrue(any(f["check"] == "env-file" and f["severity"] == "fail" for f in rep["findings"]))
+
+    def test_ignored_local_env_only_warns(self):
+        r = self.clean_repo()
+        (r / ".env").write_text("A=1\n")
+        rc, rep = run_json(r)
+        self.assertEqual(rc, 0)
+        self.assertTrue(any(f["check"] == "env-file" and f["severity"] == "warn" for f in rep["findings"]))
+
+    def test_missing_ci_workflow_fails(self):
+        r = self.clean_repo()
+        shutil.rmtree(r / ".github")
+        git(r, "commit", "-q", "-am", "drop ci")
+        rc, rep = run_json(r)
+        self.assertEqual(rc, 1)
+        self.assertTrue(any(f["path"] == ".github/workflows/" for f in rep["findings"]))
+
+    def test_allowlist_exempts_intentional_fixture(self):
+        r = self.clean_repo()
+        (r / "fixtures").mkdir()
+        (r / "fixtures" / "demo.wasm").write_bytes(b"\x00asm\x01\x00\x00\x00")
+        git(r, "add", "-A")
+        git(r, "commit", "-q", "-m", "fixture")
+        rc, _ = run_json(r)
+        self.assertEqual(rc, 1)
+        rc, _ = run_json(r, "--allow", "fixtures/*")
+        self.assertEqual(rc, 0)
+        (r / ".preshipaudit-allow").write_text("# intentional test fixture\nfixtures/*\n")
+        git(r, "add", "-A")
+        git(r, "commit", "-q", "-m", "allow")
+        rc, _ = run_json(r)
+        self.assertEqual(rc, 0)
+
+
+class MiscTests(Base):
+    def test_non_git_folder_warns_but_scans(self):
+        d = self.tmp / "plain"
+        d.mkdir()
+        (d / "a.txt").write_text("K=" + FAKE["ghp"] + "\n")
+        rc, rep = run_json(d)
+        self.assertEqual(rc, 1)
+        self.assertFalse(rep["git_repository"])
+        self.assertTrue(any(f.get("pattern") == "github-token" for f in rep["findings"]))
+
+    def test_bad_target_exit_2(self):
+        rc, _, err = run_audit(self.tmp / "does-not-exist")
+        self.assertEqual(rc, 2)
+
+    def test_output_file_written(self):
+        r = self.clean_repo()
+        out = self.tmp / "report.json"
+        rc, _ = run_json(r, "--output", str(out))
+        self.assertEqual(rc, 0)
+        self.assertTrue(json.loads(out.read_text())["clean"])
+
+    def test_this_repository_is_clean(self):
+        rc, out, _ = run_audit(REPO)
+        self.assertEqual(rc, 0, out)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
