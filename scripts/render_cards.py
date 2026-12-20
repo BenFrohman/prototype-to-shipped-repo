@@ -182,7 +182,7 @@ def card_01():
     sub = "Turn any local folder into a secret-scanned, CI-green, MIT GitHub release in one repeatable pass"
     fs = body(32, "Regular")
     y = 724
-    for line in wrap(d, sub, fs, 760):
+    for line in wrap(d, sub, fs, 640):
         d.text((M, y), line, font=fs, fill=CHROME)
         y += 46
 
@@ -244,65 +244,78 @@ def card_03():
     im, d = base_canvas()
     header(d, "PROTOTYPE → SHIPPED REPO")
     y0 = section_title(d, "02 /", "SECRET & ARTIFACT HYGIENE")
-    top, bot = y0 + 4, H - 128
-    midx = M + 560
-    # left column: what leaks
-    rounded_panel(d, [M, top, midx - 24, bot])
-    d.text((M + 32, top + 26), "WHAT LEAKS MOST OFTEN", font=mono(20, "Bold"), fill=CHROME)
     leaks = [
-        (".env files", "committed, or left untracked but not ignored"),
-        ("API keys in source", "xai-  ·  sk-  ·  ghp_  ·  github_pat_"),
+        (".env files", "committed or not ignored"),
+        ("API keys in source", "xai- · sk- · ghp_ · github_pat_"),
         ("Cloud & SSH keys", "AWS AKIA… IDs, PEM private keys"),
-        ("Secrets in history", "deleted from HEAD, still in old commits"),
+        ("Secrets in history", "deleted from HEAD, still in commits"),
         ("Local toolchains", ".toolchains/, vendored compilers"),
-        ("Build caches & envs", "target/, __pycache__/, .venv/, node_modules/"),
-        ("Compiled binaries", "*.wasm, *.so, *.pyc, large files > 5 MiB"),
+        ("Build caches & envs", "target/, .venv/, node_modules/"),
+        ("Compiled binaries", "*.wasm, *.so, *.pyc, files > 5 MiB"),
     ]
-    y = top + 78
-    step = (bot - 24 - y) / len(leaks)
+    top = y0 + 2
+    gap = 10
+    tw = (W - 2 * M - 3 * gap) / 4
+    th = 70
+    d.text((M, top), "WHAT LEAKS MOST OFTEN", font=mono(18, "Bold"), fill=CHROME)
+    top += 28
     for i, (t, s) in enumerate(leaks):
-        yy = y + i * step
-        d.rectangle([M + 32, yy + 8, M + 44, yy + 20], fill=WHITE)
-        d.text((M + 62, yy - 4), t, font=disp(27, "Bold"), fill=WHITE)
-        d.text((M + 62, yy + 32), s, font=body(21), fill=CHROME)
-
-    # right column: terminal
-    rounded_panel(d, [midx, top, W - M, bot], fill=(0x0A, 0x0B, 0x0E))
-    d.rounded_rectangle([midx, top, W - M, top + 50], radius=18, fill=SLATE)
-    d.rectangle([midx, top + 30, W - M, top + 50], fill=SLATE)
+        row, col = divmod(i, 4)
+        if row == 0:
+            x = M + col * (tw + gap)
+            w = tw
+        else:
+            w3 = (W - 2 * M - 2 * gap) / 3
+            x = M + col * (w3 + gap)
+            w = w3
+        y = top + row * (th + gap)
+        rounded_panel(d, [x, y, x + w, y + th], r=12)
+        d.rectangle([x + 18, y + 17, x + 28, y + 27], fill=WHITE)
+        d.text((x + 40, y + 8), t, font=disp(22, "Bold"), fill=WHITE)
+        d.text((x + 40, y + 40), s, font=body(17), fill=CHROME)
+    tt = top + 2 * (th + gap) + 14
+    bot = H - 126
+    rounded_panel(d, [M, tt, W - M, bot], fill=(0x0A, 0x0B, 0x0E), r=14)
+    d.rounded_rectangle([M, tt, W - M, tt + 42], radius=14, fill=SLATE)
+    d.rectangle([M, tt + 24, W - M, tt + 42], fill=SLATE)
     for k in range(3):
-        cx = midx + 28 + k * 24
-        d.ellipse([cx - 7, top + 18, cx + 7, top + 32], outline=CHROME, width=2)
-    d.text(((midx + W - M) / 2, top + 25), "preship_audit.py — dirty demo repo", font=mono(18, "Medium"), fill=CHROME, anchor="mm")
-
+        cx = M + 26 + k * 22
+        d.ellipse([cx - 6, tt + 15, cx + 6, tt + 27], outline=CHROME, width=2)
+    d.text((W / 2, tt + 21), "HOW preship_audit.py CATCHES THEM — BEFORE git push", font=mono(17, "Bold"), fill=CHROME, anchor="mm")
     demo = ROOT / "results" / "demo_dirty_audit.txt"
     lines = demo.read_text().rstrip("\n").splitlines() if demo.exists() else []
-    fm = mono(17)
-    y = top + 72
-    lh = 25
-    for ln in lines:
-        col = CHROME
-        s = ln
+    size = 15
+    fm = mono(size)
+    fb = mono(size, "Bold")
+    lh = 19
+    lines = [l for l in lines if set(l.strip()) != {"-"}]
+    split = next(i for i, l in enumerate(lines) if l.startswith("  FAIL") or l.startswith("  WARN"))
+    ordered = lines[:split] + lines[split:]
+    x = M + 28
+    y = tt + 52
+    for ln in ordered:
         if ln.startswith("[PASS]"):
-            d.text((midx + 28, y), "[PASS]", font=mono(17, "Bold"), fill=WHITE)
-            d.text((midx + 28 + d.textlength("[PASS] ", font=fm), y), ln[7:], font=fm, fill=CHROME)
+            d.text((x, y), "[PASS]", font=fb, fill=WHITE)
+            d.text((x + d.textlength("[PASS] ", font=fm), y), ln[7:], font=fm, fill=CHROME)
         elif ln.startswith("[FAIL]"):
-            d.text((midx + 28, y), "[FAIL]", font=mono(17, "Bold"), fill=BG)
-            fw = d.textlength("[FAIL]", font=mono(17, "Bold"))
-            d.rectangle([midx + 24, y - 2, midx + 32 + fw, y + 22], fill=WHITE)
-            d.text((midx + 28, y), "[FAIL]", font=mono(17, "Bold"), fill=BG)
-            d.text((midx + 28 + d.textlength("[FAIL] ", font=fm), y), ln[7:], font=fm, fill=WHITE)
+            fw = d.textlength("[FAIL]", font=fb)
+            d.rectangle([x - 4, y - 1, x + fw + 4, y + 18], fill=WHITE)
+            d.text((x, y), "[FAIL]", font=fb, fill=BG)
+            d.text((x + d.textlength("[FAIL] ", font=fm), y), ln[7:], font=fm, fill=WHITE)
         elif ln.startswith("[WARN]"):
-            d.text((midx + 28, y), ln, font=fm, fill=MUTED)
+            d.text((x, y), ln, font=fm, fill=MUTED)
         elif ln.strip().startswith("FAIL"):
-            d.text((midx + 28, y), ln, font=fm, fill=WHITE)
+            d.text((x, y), ln, font=fm, fill=WHITE)
+        elif ln.strip().startswith("WARN"):
+            d.text((x, y), ln, font=fm, fill=MUTED)
         elif ln.startswith("RESULT"):
-            d.text((midx + 28, y), ln, font=mono(17, "Bold"), fill=WHITE)
+            d.text((x, y), ln, font=fb, fill=WHITE)
         elif ln.startswith("PRE-SHIP"):
-            d.text((midx + 28, y), "$ python3 scripts/preship_audit.py ./demo-dirty", font=mono(17, "Bold"), fill=WHITE)
+            d.text((x, y), "$ python3 scripts/preship_audit.py ./demo-dirty", font=fb, fill=WHITE)
         else:
-            d.text((midx + 28, y), ln, font=fm, fill=MUTED if ln.startswith("git repo") else DIM)
+            d.text((x, y), ln, font=fm, fill=MUTED)
         y += lh
+    print("card3 end", y, "panel", tt, bot, "lines", len(ordered))
     footer(d, page="03 / 05")
     im.save(CARDS / "card_03_secrets.png")
 
@@ -312,32 +325,22 @@ def card_04():
     header(d, "PROTOTYPE → SHIPPED REPO")
     y0 = section_title(d, "03 /", "GREEN CI + REAL NUMBERS")
     top, bot = y0 + 4, H - 128
-    left_w = 640
+    left_w = 780
     # left: CI template excerpt
     rounded_panel(d, [M, top, M + left_w, bot], fill=(0x0A, 0x0B, 0x0E))
     d.text((M + 28, top + 22), "templates/ci-minimal.yml", font=mono(19, "Bold"), fill=CHROME)
     d.line([(M + 28, top + 58), (M + left_w - 28, top + 58)], fill=SLATE, width=2)
     ci = (ROOT / "templates" / "ci-minimal.yml").read_text().splitlines()
-    keep = [l for l in ci if l.strip() and not l.strip().startswith("- name: Check") and "fetch-depth" not in l
-            and not l.strip().startswith("with:") and "upload-artifact" not in l and "path:" not in l
-            and not l.strip().startswith("if:") and "name: preship" not in l and "name: Upload" not in l]
-    fm = mono(18)
-    y = top + 74
-    for ln in keep[:22]:
+    keep = [l for l in ci if l.strip()]
+    fm = mono(14)
+    y = top + 72
+    for ln in keep:
         indent = len(ln) - len(ln.lstrip(" "))
         col = WHITE if indent <= 2 and not ln.strip().startswith("-") else CHROME
         if ln.strip().startswith("#"):
             col = DIM
         d.text((M + 28, y), ln.replace("  ", "  "), font=fm, fill=col)
-        y += 25
-    # steps under code
-    y += 10
-    d.line([(M + 28, y), (M + left_w - 28, y)], fill=SLATE, width=2)
-    y += 16
-    for s in ["Deterministic capture: tests, audit and", "benchmarks write JSON; nothing hand-typed."]:
-        d.text((M + 28, y), s, font=body(21), fill=CHROME)
-        y += 30
-
+        y += 21
     # right: launch card rendered from JSON
     rx = M + left_w + 28
     d.text((rx, top - 2), "LAUNCH CARD ← results/verification.json", font=mono(19, "Bold"), fill=CHROME)

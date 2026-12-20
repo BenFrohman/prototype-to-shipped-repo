@@ -18,8 +18,8 @@ git repository: yes   tracked files: 6   untracked (not ignored): 0
   FAIL  .env: .env file is tracked by git
   FAIL  settings.py line 1: github-token detected in tracked file [ghp_************]
   FAIL  .env: .env file appears in git history (removing it from HEAD is not enough: rewrite history or rotate the credentials)
-  FAIL  settings.py line 1: github-token detected in git history (commit db3f3a66547c) [ghp_************]
-  FAIL  old_config.py line 1: xai-api-key detected in git history (commit 9169892b7e65) [xai-************]
+  FAIL  settings.py line 1: github-token detected in git history (commit 8dd0d2539516) [ghp_************]
+  FAIL  old_config.py line 1: xai-api-key detected in git history (commit 7017a45f0ed7) [xai-************]
   FAIL  .venv/lib/mod.py: file inside '.venv/' is tracked
 ------------------------------------------------------------------------
 RESULT: FINDINGS - fix before git push  |  2/7 checks passed, 8 fail, 4 warn

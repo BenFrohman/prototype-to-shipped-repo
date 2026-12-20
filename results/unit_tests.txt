@@ -17,6 +17,6 @@ test_output_file_written (test_preship_audit.MiscTests.test_output_file_written)
 test_this_repository_is_clean (test_preship_audit.MiscTests.test_this_repository_is_clean) ... ok
 
 ----------------------------------------------------------------------
-Ran 17 tests in 1.539s
+Ran 17 tests
 
 OK

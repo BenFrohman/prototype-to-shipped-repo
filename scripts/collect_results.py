@@ -32,7 +32,8 @@ def run(args, cwd=ROOT):
 
 def git(cwd, *a):
     env = dict(ENV, GIT_AUTHOR_NAME="demo", GIT_AUTHOR_EMAIL="demo@example.invalid",
-               GIT_COMMITTER_NAME="demo", GIT_COMMITTER_EMAIL="demo@example.invalid")
+               GIT_COMMITTER_NAME="demo", GIT_COMMITTER_EMAIL="demo@example.invalid",
+               GIT_AUTHOR_DATE="2026-01-01T00:00:00+00:00", GIT_COMMITTER_DATE="2026-01-01T00:00:00+00:00")
     subprocess.run(["git", "-C", str(cwd), *a], check=True, env=env,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
@@ -63,7 +64,7 @@ def make_dirty_demo(d: Path):
 def main():
     RES.mkdir(exist_ok=True)
     rc_t, out_t = run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"])
-    (RES / "unit_tests.txt").write_text(out_t)
+    (RES / "unit_tests.txt").write_text(re.sub(r" in \d+\.\d+s", "", out_t))  # drop timing for reproducibility
     m = re.search(r"^Ran (\d+) tests?", out_t, re.M)
     ran = int(m.group(1)) if m else 0
     fails = sum(int(x) for x in re.findall(r"(?:failures|errors)=(\d+)", out_t))

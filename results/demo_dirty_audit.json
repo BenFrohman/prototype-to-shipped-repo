@@ -121,23 +121,23 @@
       "check": "secret-pattern",
       "severity": "fail",
       "path": "settings.py",
-      "message": "github-token detected in git history (commit db3f3a66547c)",
+      "message": "github-token detected in git history (commit 8dd0d2539516)",
       "pattern": "github-token",
       "line": 1,
       "location": "git history",
       "preview": "ghp_************",
-      "commit": "db3f3a66547c"
+      "commit": "8dd0d2539516"
     },
     {
       "check": "secret-pattern",
       "severity": "fail",
       "path": "old_config.py",
-      "message": "xai-api-key detected in git history (commit 9169892b7e65)",
+      "message": "xai-api-key detected in git history (commit 7017a45f0ed7)",
       "pattern": "xai-api-key",
       "line": 1,
       "location": "git history",
       "preview": "xai-************",
-      "commit": "9169892b7e65"
+      "commit": "7017a45f0ed7"
     },
     {
       "check": "heavy-artifact",
