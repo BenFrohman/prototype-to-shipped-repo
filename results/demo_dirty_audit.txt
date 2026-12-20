@@ -1,0 +1,25 @@
+PRE-SHIP AUDIT  ./demo-dirty
+git repository: yes   tracked files: 6   untracked (not ignored): 0
+------------------------------------------------------------------------
+[FAIL] required files & MIT license  (0 CI workflow file(s))
+[PASS] clean working tree
+[WARN] .gitignore hygiene
+[FAIL] secrets in working tree & index  (6 file(s) scanned)
+[FAIL] secrets in full git history  (4 commit(s), 8 unique blob(s) scanned)
+[FAIL] heavy artifacts & binaries
+[PASS] artifacts in git history
+------------------------------------------------------------------------
+  FAIL  LICENSE: required file missing: LICENSE
+  FAIL  .github/workflows/: no CI workflow (*.yml / *.yaml) found
+  WARN  .gitignore: .gitignore does not ignore .env (suggested: .env)
+  WARN  .gitignore: .gitignore does not ignore virtualenvs (suggested: .venv/)
+  WARN  .gitignore: .gitignore does not ignore node_modules (suggested: node_modules/)
+  WARN  .gitignore: .gitignore does not ignore build output (suggested: target/)
+  FAIL  .env: .env file is tracked by git
+  FAIL  settings.py line 1: github-token detected in tracked file [ghp_************]
+  FAIL  .env: .env file appears in git history (removing it from HEAD is not enough: rewrite history or rotate the credentials)
+  FAIL  settings.py line 1: github-token detected in git history (commit db3f3a66547c) [ghp_************]
+  FAIL  old_config.py line 1: xai-api-key detected in git history (commit 9169892b7e65) [xai-************]
+  FAIL  .venv/lib/mod.py: file inside '.venv/' is tracked
+------------------------------------------------------------------------
+RESULT: FINDINGS - fix before git push  |  2/7 checks passed, 8 fail, 4 warn

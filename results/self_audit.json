@@ -1,0 +1,75 @@
+{
+  "tool": "preship_audit",
+  "version": "1.0.0",
+  "target": "/workspace/prototype-to-shipped-repo",
+  "git_repository": true,
+  "tracked_files": 11,
+  "untracked_not_ignored_files": 2,
+  "checks": [
+    {
+      "name": "required files & MIT license",
+      "gate": "tree",
+      "status": "pass",
+      "findings": 0,
+      "note": "1 CI workflow file(s)"
+    },
+    {
+      "name": "clean working tree",
+      "gate": "tree",
+      "status": "warn",
+      "findings": 1,
+      "note": ""
+    },
+    {
+      "name": ".gitignore hygiene",
+      "gate": "tree",
+      "status": "pass",
+      "findings": 0,
+      "note": ""
+    },
+    {
+      "name": "secrets in working tree & index",
+      "gate": "secrets",
+      "status": "pass",
+      "findings": 0,
+      "note": "13 file(s) scanned"
+    },
+    {
+      "name": "secrets in full git history",
+      "gate": "secrets",
+      "status": "pass",
+      "findings": 0,
+      "note": "2 commit(s), 11 unique blob(s) scanned"
+    },
+    {
+      "name": "heavy artifacts & binaries",
+      "gate": "artifacts",
+      "status": "pass",
+      "findings": 0,
+      "note": ""
+    },
+    {
+      "name": "artifacts in git history",
+      "gate": "artifacts",
+      "status": "pass",
+      "findings": 0,
+      "note": ""
+    }
+  ],
+  "findings": [
+    {
+      "check": "clean-tree",
+      "severity": "warn",
+      "path": ".",
+      "message": "working tree has 1 uncommitted change(s); commit or discard before the final audit so the audited tree is the shipped tree"
+    }
+  ],
+  "summary": {
+    "fail": 0,
+    "warn": 1,
+    "checks_passed": 6,
+    "checks_total": 7
+  },
+  "clean": true,
+  "exit_code": 0
+}

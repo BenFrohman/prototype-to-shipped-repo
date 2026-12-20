@@ -1,0 +1,59 @@
+{
+  "project": "Prototype to Shipped Repo",
+  "series": "GBK PLAYBOOK 02 // KIRA",
+  "tagline": "Secret-scanned, CI-ready, MIT-licensed releases from any local folder",
+  "environment": {
+    "python": "3.13.5",
+    "git": "git version 2.47.3"
+  },
+  "unit_tests": {
+    "ran": 17,
+    "passed": 17,
+    "failed": 0,
+    "exit_code": 0
+  },
+  "self_audit": {
+    "exit_code": 0,
+    "clean": true,
+    "checks_passed": 6,
+    "checks_total": 7,
+    "fail": 0,
+    "warn": 1,
+    "history_note": "2 commit(s), 11 unique blob(s) scanned"
+  },
+  "demo_dirty_audit": {
+    "exit_code": 1,
+    "fail_findings": 8,
+    "patterns_detected": [
+      "github-token",
+      "xai-api-key"
+    ]
+  },
+  "metrics": [
+    {
+      "value": "17/17",
+      "label": "unit tests passing",
+      "detail": "tests/test_preship_audit.py"
+    },
+    {
+      "value": "6/7",
+      "label": "self-audit checks",
+      "detail": "0 fail \u00b7 1 warn"
+    },
+    {
+      "value": "8",
+      "label": "issues caught in demo",
+      "detail": "planted dirty repo"
+    },
+    {
+      "value": "0",
+      "label": "dependencies",
+      "detail": "Python 3 stdlib only"
+    }
+  ],
+  "footnotes": [
+    "Source: results/unit_tests.txt, results/self_audit.json, results/demo_dirty_audit.json",
+    "Reproduce: python3 scripts/collect_results.py && python3 scripts/render_launch_card.py"
+  ],
+  "license": "MIT License \u00b7 Copyright (c) 2026 Benjamin Frohman"
+}

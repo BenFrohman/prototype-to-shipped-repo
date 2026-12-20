@@ -1,0 +1,22 @@
+test_clean_repo_json_schema (test_preship_audit.CleanRepoTests.test_clean_repo_json_schema) ... ok
+test_clean_repo_passes_text (test_preship_audit.CleanRepoTests.test_clean_repo_passes_text) ... ok
+test_env_example_is_allowed (test_preship_audit.CleanRepoTests.test_env_example_is_allowed) ... ok
+test_allowlist_exempts_intentional_fixture (test_preship_audit.DirtyRepoTests.test_allowlist_exempts_intentional_fixture) ... ok
+test_dirty_repo_detects_every_planted_secret (test_preship_audit.DirtyRepoTests.test_dirty_repo_detects_every_planted_secret) ... ok
+test_dirty_repo_detects_missing_license_env_and_artifacts (test_preship_audit.DirtyRepoTests.test_dirty_repo_detects_missing_license_env_and_artifacts) ... ok
+test_dirty_repo_fails (test_preship_audit.DirtyRepoTests.test_dirty_repo_fails) ... ok
+test_env_removed_from_head_still_found_in_history (test_preship_audit.DirtyRepoTests.test_env_removed_from_head_still_found_in_history) ... ok
+test_ignored_local_env_only_warns (test_preship_audit.DirtyRepoTests.test_ignored_local_env_only_warns) ... ok
+test_missing_ci_workflow_fails (test_preship_audit.DirtyRepoTests.test_missing_ci_workflow_fails) ... ok
+test_secret_removed_from_head_still_found_in_history (test_preship_audit.DirtyRepoTests.test_secret_removed_from_head_still_found_in_history) ... ok
+test_secret_values_are_never_printed (test_preship_audit.DirtyRepoTests.test_secret_values_are_never_printed) ... ok
+test_untracked_unignored_env_fails (test_preship_audit.DirtyRepoTests.test_untracked_unignored_env_fails) ... ok
+test_bad_target_exit_2 (test_preship_audit.MiscTests.test_bad_target_exit_2) ... ok
+test_non_git_folder_warns_but_scans (test_preship_audit.MiscTests.test_non_git_folder_warns_but_scans) ... ok
+test_output_file_written (test_preship_audit.MiscTests.test_output_file_written) ... ok
+test_this_repository_is_clean (test_preship_audit.MiscTests.test_this_repository_is_clean) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 1.539s
+
+OK

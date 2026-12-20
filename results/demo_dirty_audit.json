@@ -1,0 +1,157 @@
+{
+  "tool": "preship_audit",
+  "version": "1.0.0",
+  "target": "./demo-dirty",
+  "git_repository": true,
+  "tracked_files": 6,
+  "untracked_not_ignored_files": 0,
+  "checks": [
+    {
+      "name": "required files & MIT license",
+      "gate": "tree",
+      "status": "fail",
+      "findings": 2,
+      "note": "0 CI workflow file(s)"
+    },
+    {
+      "name": "clean working tree",
+      "gate": "tree",
+      "status": "pass",
+      "findings": 0,
+      "note": ""
+    },
+    {
+      "name": ".gitignore hygiene",
+      "gate": "tree",
+      "status": "warn",
+      "findings": 4,
+      "note": ""
+    },
+    {
+      "name": "secrets in working tree & index",
+      "gate": "secrets",
+      "status": "fail",
+      "findings": 2,
+      "note": "6 file(s) scanned"
+    },
+    {
+      "name": "secrets in full git history",
+      "gate": "secrets",
+      "status": "fail",
+      "findings": 3,
+      "note": "4 commit(s), 8 unique blob(s) scanned"
+    },
+    {
+      "name": "heavy artifacts & binaries",
+      "gate": "artifacts",
+      "status": "fail",
+      "findings": 1,
+      "note": ""
+    },
+    {
+      "name": "artifacts in git history",
+      "gate": "artifacts",
+      "status": "pass",
+      "findings": 0,
+      "note": ""
+    }
+  ],
+  "findings": [
+    {
+      "check": "required-files",
+      "severity": "fail",
+      "path": "LICENSE",
+      "message": "required file missing: LICENSE"
+    },
+    {
+      "check": "required-files",
+      "severity": "fail",
+      "path": ".github/workflows/",
+      "message": "no CI workflow (*.yml / *.yaml) found"
+    },
+    {
+      "check": "gitignore-hygiene",
+      "severity": "warn",
+      "path": ".gitignore",
+      "message": ".gitignore does not ignore .env (suggested: .env)"
+    },
+    {
+      "check": "gitignore-hygiene",
+      "severity": "warn",
+      "path": ".gitignore",
+      "message": ".gitignore does not ignore virtualenvs (suggested: .venv/)"
+    },
+    {
+      "check": "gitignore-hygiene",
+      "severity": "warn",
+      "path": ".gitignore",
+      "message": ".gitignore does not ignore node_modules (suggested: node_modules/)"
+    },
+    {
+      "check": "gitignore-hygiene",
+      "severity": "warn",
+      "path": ".gitignore",
+      "message": ".gitignore does not ignore build output (suggested: target/)"
+    },
+    {
+      "check": "env-file",
+      "severity": "fail",
+      "path": ".env",
+      "message": ".env file is tracked by git",
+      "location": "index"
+    },
+    {
+      "check": "secret-pattern",
+      "severity": "fail",
+      "path": "settings.py",
+      "message": "github-token detected in tracked file",
+      "pattern": "github-token",
+      "line": 1,
+      "location": "tracked file",
+      "preview": "ghp_************"
+    },
+    {
+      "check": "env-file",
+      "severity": "fail",
+      "path": ".env",
+      "message": ".env file appears in git history (removing it from HEAD is not enough: rewrite history or rotate the credentials)",
+      "location": "git history"
+    },
+    {
+      "check": "secret-pattern",
+      "severity": "fail",
+      "path": "settings.py",
+      "message": "github-token detected in git history (commit db3f3a66547c)",
+      "pattern": "github-token",
+      "line": 1,
+      "location": "git history",
+      "preview": "ghp_************",
+      "commit": "db3f3a66547c"
+    },
+    {
+      "check": "secret-pattern",
+      "severity": "fail",
+      "path": "old_config.py",
+      "message": "xai-api-key detected in git history (commit 9169892b7e65)",
+      "pattern": "xai-api-key",
+      "line": 1,
+      "location": "git history",
+      "preview": "xai-************",
+      "commit": "9169892b7e65"
+    },
+    {
+      "check": "heavy-artifact",
+      "severity": "fail",
+      "path": ".venv/lib/mod.py",
+      "message": "file inside '.venv/' is tracked"
+    }
+  ],
+  "summary": {
+    "fail": 8,
+    "warn": 4,
+    "checks_passed": 2,
+    "checks_total": 7
+  },
+  "clean": false,
+  "exit_code": 1
+}
