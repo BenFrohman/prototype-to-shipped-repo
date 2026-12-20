@@ -72,9 +72,11 @@ def main():
     if rc_t == 0:
         passed = ran
 
+    # Run both report formats BEFORE writing anything into results/, so the
+    # reports describe the tree as it was, not a tree dirtied by the reports.
     rc_a, out_a = run([sys.executable, str(AUDIT), "."])
-    (RES / "self_audit.txt").write_text(out_a)
     _, js_a = run([sys.executable, str(AUDIT), ".", "--json"])
+    (RES / "self_audit.txt").write_text(out_a)
     (RES / "self_audit.json").write_text(js_a)
     self_rep = json.loads(js_a)
 
