@@ -39,7 +39,7 @@
       "gate": "secrets",
       "status": "pass",
       "findings": 0,
-      "note": "4 commit(s), 31 unique blob(s) scanned"
+      "note": "5 commit(s), 34 unique blob(s) scanned"
     },
     {
       "name": "heavy artifacts & binaries",

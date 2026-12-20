@@ -19,7 +19,7 @@
     "checks_total": 7,
     "fail": 0,
     "warn": 1,
-    "history_note": "4 commit(s), 31 unique blob(s) scanned"
+    "history_note": "5 commit(s), 34 unique blob(s) scanned"
   },
   "demo_dirty_audit": {
     "exit_code": 1,

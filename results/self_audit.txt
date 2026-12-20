@@ -5,7 +5,7 @@ git repository: yes   tracked files: 23   untracked (not ignored): 0
 [PASS] clean working tree
 [PASS] .gitignore hygiene
 [PASS] secrets in working tree & index  (23 file(s) scanned)
-[PASS] secrets in full git history  (4 commit(s), 31 unique blob(s) scanned)
+[PASS] secrets in full git history  (5 commit(s), 34 unique blob(s) scanned)
 [PASS] heavy artifacts & binaries
 [PASS] artifacts in git history
 ------------------------------------------------------------------------
