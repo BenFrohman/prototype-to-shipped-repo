@@ -19,6 +19,7 @@ from PIL import Image, ImageDraw, ImageFont
 BG = (0x08, 0x09, 0x0B)
 WHITE = (0xF4, 0xF6, 0xF8)
 CHROME = (0xA6, 0xB0, 0xBD)
+EMERALD_HI = (0x34, 0xD3, 0x99)
 SLATE = (0x1E, 0x23, 0x2B)
 PANEL = (0x0E, 0x10, 0x14)
 MUTED = (0x7C, 0x86, 0x93)
@@ -39,8 +40,11 @@ def render(data: dict, out: Path, w=1200, h=760):
     im = Image.new("RGB", (w, h), BG)
     d = ImageDraw.Draw(im)
     d.rectangle([16, 16, w - 17, h - 17], outline=SLATE, width=2)
+    for (cx, cy, sx, sy) in [(16, 16, 1, 1), (w - 17, 16, -1, 1), (16, h - 17, 1, -1), (w - 17, h - 17, -1, -1)]:
+        d.line([(cx, cy), (cx + 26 * sx, cy)], fill=EMERALD_HI, width=3)
+        d.line([(cx, cy), (cx, cy + 26 * sy)], fill=EMERALD_HI, width=3)
     fm = font("JetBrains Mono/JetBrainsMono-VariableFont_wght.ttf", 20, "Medium")
-    d.text((56, 48), data.get("series", "GBK PLAYBOOK 02 // KIRA"), font=fm, fill=CHROME)
+    d.text((56, 48), data.get("series", "GBS PLAYBOOK 02 // SVEN"), font=fm, fill=CHROME)
     tag = "LAUNCH CARD"
     d.text((w - 56 - d.textlength(tag, font=fm), 48), tag, font=fm, fill=MUTED)
     d.line([(56, 90), (w - 56, 90)], fill=SLATE, width=2)
@@ -72,7 +76,7 @@ def render(data: dict, out: Path, w=1200, h=760):
         y += 30
     d.line([(56, h - 78), (w - 56, h - 78)], fill=SLATE, width=2)
     d.text((56, h - 60), data.get("license", "MIT License"), font=fm, fill=CHROME)
-    right = "GBK // KIRA"
+    right = "GBS // SVEN"
     d.text((w - 56 - d.textlength(right, font=fm), h - 60), right, font=fm, fill=CHROME)
     out.parent.mkdir(parents=True, exist_ok=True)
     im.save(out)

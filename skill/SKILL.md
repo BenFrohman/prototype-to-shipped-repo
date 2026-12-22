@@ -3,7 +3,7 @@ name: prototype-to-shipped-repo
 description: Turn any local prototype folder into a secret-scanned, CI-green, MIT-licensed GitHub repository with proof-backed README and a data-backed launch card, in one repeatable pass. Use when asked to package, ship, publish, open-source, or "make a repo out of" a local folder or prototype.
 ---
 
-# Prototype to Shipped Repo (GBK Playbook 02 // Kira)
+# Prototype to Shipped Repo (GBS Playbook 02 // Sven)
 
 A repeatable shipping flow with five pre-ship gates. A folder is only "shipped"
 when every gate passes on the exact commit that will be public. Never report a

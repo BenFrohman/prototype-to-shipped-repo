@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the 5-card GBK Playbook 02 // Kira visual deck (1600x1050 PNG).
+"""Render the 5-card GBS Playbook 02 // Sven visual deck (1600x1050 PNG).
 
 Usage: python3 scripts/render_cards.py
 Reads real results from results/verification.json and results/launch_card.png.
@@ -15,7 +15,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 CARDS = ROOT / "cards"
-PORTRAIT = Path("/workspace/ren-mascot/ren_concept_b_noir.png")
+PORTRAIT = ROOT / "cards" / "assets" / "sven_avatar.png"
 W, H = 1600, 1050
 M = 88  # outer margin
 
@@ -26,6 +26,8 @@ SLATE = (0x1E, 0x23, 0x2B)
 PANEL = (0x0D, 0x0F, 0x13)
 MUTED = (0x7C, 0x86, 0x93)
 DIM = (0x4A, 0x52, 0x5D)
+EMERALD = (0x10, 0xB9, 0x81)
+EMERALD_HI = (0x34, 0xD3, 0x99)
 
 G = "/usr/share/fonts/truetype/sand-box/google/"
 F_DISPLAY = G + "Space Grotesk/SpaceGrotesk-VariableFont_wght.ttf"
@@ -98,27 +100,28 @@ def base_canvas(grid=True):
     # frame
     d.rectangle([28, 28, W - 29, H - 29], outline=SLATE, width=2)
     for (cx, cy, sx, sy) in [(28, 28, 1, 1), (W - 29, 28, -1, 1), (28, H - 29, 1, -1), (W - 29, H - 29, -1, -1)]:
-        d.line([(cx, cy), (cx + 26 * sx, cy)], fill=CHROME, width=3)
-        d.line([(cx, cy), (cx, cy + 26 * sy)], fill=CHROME, width=3)
+        d.line([(cx, cy), (cx + 26 * sx, cy)], fill=EMERALD_HI, width=3)
+        d.line([(cx, cy), (cx, cy + 26 * sy)], fill=EMERALD_HI, width=3)
     return im, d
 
 
 def header(d, right_label):
     f = mono(20, "Medium")
-    draw_tracked(d, (M, 62), "GBK PLAYBOOK 02 // KIRA", f, CHROME, tracking=3)
+    draw_tracked(d, (M, 62), "GBS PLAYBOOK 02 // SVEN", f, CHROME, tracking=3)
     draw_tracked(d, (0, 62), right_label, f, MUTED, tracking=3, anchor_right=W - M)
     d.line([(M, 108), (W - M, 108)], fill=SLATE, width=2)
+    d.line([(M, 108), (M + 120, 108)], fill=EMERALD, width=2)
 
 
 def footer(d, left="PROTOTYPE TO SHIPPED REPO  ·  MIT LICENSE", page=""):
     d.line([(M, H - 104), (W - M, H - 104)], fill=SLATE, width=2)
     f = mono(18, "Medium")
     draw_tracked(d, (M, H - 84), left, f, MUTED, tracking=2)
-    draw_tracked(d, (0, H - 84), page or "GBK // KIRA", f, CHROME, tracking=2, anchor_right=W - M)
+    draw_tracked(d, (0, H - 84), page or "GBS // SVEN", f, CHROME, tracking=2, anchor_right=W - M)
 
 
 def portrait_layer(size):
-    """Return (rgb, alpha) of the Kira portrait scaled to size, blacks matched to BG."""
+    """Return (rgb, alpha) of the Sven portrait scaled to size, blacks matched to BG."""
     p = Image.open(PORTRAIT).convert("RGB").resize((size, size), Image.LANCZOS)
     a = np.asarray(p).astype(np.float32)
     lum = a.max(axis=2, keepdims=True)
@@ -168,9 +171,9 @@ def card_01():
     d = ImageDraw.Draw(im)
     # series pill
     f = mono(22, "Medium")
-    label = "GBK PLAYBOOK 02 // KIRA"
+    label = "GBS PLAYBOOK 02 // SVEN"
     tw = text_w(d, label, f, 3)
-    d.rounded_rectangle([M, 96, M + tw + 44, 146], radius=25, outline=CHROME, width=2)
+    d.rounded_rectangle([M, 96, M + tw + 44, 146], radius=25, outline=EMERALD, width=2)
     draw_tracked(d, (M + 22, 108), label, f, WHITE, tracking=3)
 
     d.text((M - 4, 236), "PROTOTYPE", font=disp(128, "Bold"), fill=WHITE)
@@ -404,7 +407,7 @@ def card_05():
         for line in wrap(d, s, body(21), cw - 52):
             d.text((x + 26, yy), line, font=body(21), fill=CHROME)
             yy += 30
-    footer(d, left="MIT LICENSE  ·  ZERO-DEPENDENCY PYTHON 3  ·  FULL GIT HISTORY SCAN", page="GBK // KIRA   05 / 05")
+    footer(d, left="MIT LICENSE  ·  ZERO-DEPENDENCY PYTHON 3  ·  FULL GIT HISTORY SCAN", page="GBS // SVEN   05 / 05")
     im.save(CARDS / "card_05_quickstart.png")
 
 

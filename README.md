@@ -1,8 +1,8 @@
-# Prototype to Shipped Repo — GBK Playbook 02 // Kira
+# Prototype to Shipped Repo — GBS Playbook 02 // Sven
 
 Turn any local folder into a secret-scanned, CI-green, MIT GitHub release in one repeatable pass.
 
-This repository pairs a drop-in Grok Bot skill with a zero-dependency pre-ship audit CLI and a 5-card monochrome visual playbook featuring Kira (GBK).
+This repository pairs a drop-in Grok Bot skill with a zero-dependency pre-ship audit CLI and a 5-card monochrome visual playbook featuring Sven (GBS).
 
 ## What's inside
 

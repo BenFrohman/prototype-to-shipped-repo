@@ -93,7 +93,7 @@ def main():
 
     summary = {
         "project": "Prototype to Shipped Repo",
-        "series": "GBK PLAYBOOK 02 // KIRA",
+        "series": "GBS PLAYBOOK 02 // SVEN",
         "tagline": "Secret-scanned, CI-ready, MIT-licensed releases from any local folder",
         "environment": {"python": platform.python_version(),
                         "git": subprocess.run(["git", "--version"], capture_output=True, text=True).stdout.strip()},
