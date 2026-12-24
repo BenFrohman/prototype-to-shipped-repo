@@ -76,8 +76,9 @@ def main():
     # reports describe the tree as it was, not a tree dirtied by the reports.
     rc_a, out_a = run([sys.executable, str(AUDIT), "."])
     _, js_a = run([sys.executable, str(AUDIT), ".", "--json"])
-    (RES / "self_audit.txt").write_text(out_a)
-    (RES / "self_audit.json").write_text(js_a)
+    # Record a portable target (".") instead of this machine's absolute path.
+    (RES / "self_audit.txt").write_text(out_a.replace(str(ROOT), "."))
+    (RES / "self_audit.json").write_text(js_a.replace(json.dumps(str(ROOT)), json.dumps(".")))
     self_rep = json.loads(js_a)
 
     with tempfile.TemporaryDirectory(prefix="preship-demo-") as tmp:

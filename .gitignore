@@ -10,3 +10,5 @@ target/
 !.env.example
 .DS_Store
 preship_audit.json
+# local X launch scratch (base64 card exports), never shipped
+x-launch/

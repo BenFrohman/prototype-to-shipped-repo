@@ -260,6 +260,53 @@ class MiscTests(Base):
         self.assertEqual(rc, 0)
         self.assertTrue(json.loads(out.read_text())["clean"])
 
+    def test_output_creates_missing_parent_directories(self):
+        r = self.clean_repo()
+        out = self.tmp / "new" / "nested" / "report.json"
+        self.assertFalse(out.parent.exists())
+        rc, _ = run_json(r, "--output", str(out))
+        self.assertEqual(rc, 0)
+        self.assertTrue(out.is_file())
+        self.assertTrue(json.loads(out.read_text())["clean"])
+
+    def test_shallow_clone_history_scan_warns(self):
+        src = self.clean_repo()
+        (src / "more.txt").write_text("more\n")
+        git(src, "add", "-A")
+        git(src, "commit", "-q", "-m", "second")
+        shallow = self.tmp / "shallow"
+        git(self.tmp, "clone", "-q", "--depth", "1", src.resolve().as_uri(), str(shallow))
+        rc, flag, _ = (lambda p: (p.returncode, p.stdout.strip(), p.stderr))(
+            subprocess.run(["git", "-C", str(shallow), "rev-parse", "--is-shallow-repository"],
+                           stdout=subprocess.PIPE, text=True))
+        self.assertEqual(flag, "true")
+        rc, rep = run_json(shallow)
+        hist = next(c for c in rep["checks"] if c["name"] == "secrets in full git history")
+        self.assertEqual(hist["status"], "warn", rep)
+        self.assertIn("SHALLOW", hist["note"])
+        self.assertTrue(any(f["check"] == "shallow-history" and f["severity"] == "warn"
+                            for f in rep["findings"]), rep["findings"])
+        # warnings do not fail the audit, but the history check is no longer a silent PASS
+        self.assertEqual(rc, 0)
+        # the full clone stays a clean PASS
+        rc, rep = run_json(src)
+        hist = next(c for c in rep["checks"] if c["name"] == "secrets in full git history")
+        self.assertEqual(hist["status"], "pass")
+
+    def test_duplicate_history_findings_are_reported_once(self):
+        r = self.clean_repo()
+        (r / "leak.py").write_text("A = '" + FAKE["xai"] + "'\nB = '" + FAKE["xai"] + "'\n")
+        git(r, "add", "-A")
+        git(r, "commit", "-q", "-m", "leak twice")
+        (r / "leak.py").unlink()
+        git(r, "add", "-A")
+        git(r, "commit", "-q", "-m", "remove leak")
+        rc, rep = run_json(r)
+        self.assertEqual(rc, 1)
+        hist = [f for f in rep["findings"]
+                if f.get("location") == "git history" and f.get("pattern") == "xai-api-key"]
+        self.assertEqual(len(hist), 1, hist)
+
     def test_this_repository_is_clean(self):
         rc, out, _ = run_audit(REPO)
         self.assertEqual(rc, 0, out)

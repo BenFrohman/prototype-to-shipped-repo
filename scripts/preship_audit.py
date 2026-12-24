@@ -250,6 +250,12 @@ class Audit:
             note = "skipped (no git history)" if not self.is_git else "skipped (--no-history)"
             self.record("secrets in full git history", "secrets", b, note)
             return
+        rc, shallow = self.git("rev-parse", "--is-shallow-repository")
+        is_shallow = rc == 0 and shallow.strip() == "true"
+        if is_shallow:
+            self.add("shallow-history", "warn", ".git", "shallow clone: git history is truncated, so the "
+                     "history scan only covers the commits present locally; run 'git fetch --unshallow' "
+                     "(or check out with fetch-depth: 0) and re-run for a full history scan")
         rc, out = self.git("rev-list", "--all")
         commits = out.split()
         seen_blobs: dict[str, str] = {}
@@ -284,12 +290,14 @@ class Audit:
         uniq, keys = [], set()
         for f in self.findings:
             k = json.dumps({x: f.get(x) for x in ("check", "path", "pattern", "preview", "message")}, sort_keys=True)
-            if f.get("location") == "history" and k in keys:
+            if f.get("location") == "git history" and k in keys:
                 continue
             keys.add(k)
             uniq.append(f)
         self.findings = uniq
         note = f"{len(commits)} commit(s), {len(seen_blobs)} unique blob(s) scanned"
+        if is_shallow:
+            note += "; SHALLOW clone - history truncated, scan incomplete"
         self.record("secrets in full git history", "secrets", b, note)
 
     # -- gate 3: artifacts -------------------------------------------------
@@ -420,7 +428,10 @@ def main(argv=None) -> int:
     text = json.dumps(rep, indent=2) if args.json else render_text(rep)
     print(text)
     if args.output:
-        Path(args.output).write_text(text + "\n", encoding="utf-8")
+        out_path = Path(args.output)
+        if out_path.parent and not out_path.parent.exists():
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(text + "\n", encoding="utf-8")
     return rep["exit_code"]
 
 
