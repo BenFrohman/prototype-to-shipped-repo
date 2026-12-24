@@ -14,7 +14,7 @@ This repository pairs a drop-in Grok Bot skill with a zero-dependency pre-ship a
 | `tests/test_preship_audit.py` | Automated tests: clean repo, dirty repo with planted fake secrets, history leaks, allowlist, exit codes |
 | `scripts/collect_results.py` | Runs the tests and audits and records real outputs in `results/` |
 | `scripts/render_launch_card.py` | Renders `results/launch_card.png` straight from `results/verification.json` |
-| `scripts/render_cards.py` | Renders the 5 playbook cards (requires Pillow) |
+| `scripts/render_cards.py` | Renders the 5 playbook cards (requires Pillow and numpy) |
 | `cards/` | The 5-card visual playbook (1600×1050 PNG) |
 
 ## The 5 pre-ship gates
@@ -24,6 +24,12 @@ This repository pairs a drop-in Grok Bot skill with a zero-dependency pre-ship a
 3. **License & Reproducible Build/Tests**
 4. **Green CI Workflow First**
 5. **Proof-Backed README & Launch Card**
+
+## Prerequisites
+
+- Python 3.9+ and `git`.
+- `scripts/preship_audit.py`, `scripts/collect_results.py`, and the test suite use only the Python standard library.
+- Re-rendering images is optional: `scripts/render_launch_card.py` needs Pillow, and `scripts/render_cards.py` needs Pillow **and numpy** (`python3 -m pip install pillow numpy`).
 
 ## Quickstart
 
@@ -75,12 +81,15 @@ test_secret_removed_from_head_still_found_in_history (test_preship_audit.DirtyRe
 test_secret_values_are_never_printed (test_preship_audit.DirtyRepoTests.test_secret_values_are_never_printed) ... ok
 test_untracked_unignored_env_fails (test_preship_audit.DirtyRepoTests.test_untracked_unignored_env_fails) ... ok
 test_bad_target_exit_2 (test_preship_audit.MiscTests.test_bad_target_exit_2) ... ok
+test_duplicate_history_findings_are_reported_once (test_preship_audit.MiscTests.test_duplicate_history_findings_are_reported_once) ... ok
 test_non_git_folder_warns_but_scans (test_preship_audit.MiscTests.test_non_git_folder_warns_but_scans) ... ok
+test_output_creates_missing_parent_directories (test_preship_audit.MiscTests.test_output_creates_missing_parent_directories) ... ok
 test_output_file_written (test_preship_audit.MiscTests.test_output_file_written) ... ok
+test_shallow_clone_history_scan_warns (test_preship_audit.MiscTests.test_shallow_clone_history_scan_warns) ... ok
 test_this_repository_is_clean (test_preship_audit.MiscTests.test_this_repository_is_clean) ... ok
 
 ----------------------------------------------------------------------
-Ran 17 tests
+Ran 20 tests
 
 OK
 ```
@@ -88,14 +97,14 @@ OK
 **Self-audit of this repository** (`python3 scripts/preship_audit.py .`):
 
 ```
-PRE-SHIP AUDIT  /workspace/prototype-to-shipped-repo
-git repository: yes   tracked files: 23   untracked (not ignored): 0
+PRE-SHIP AUDIT  .
+git repository: yes   tracked files: 24   untracked (not ignored): 0
 ------------------------------------------------------------------------
 [PASS] required files & MIT license  (1 CI workflow file(s))
 [PASS] clean working tree
 [PASS] .gitignore hygiene
-[PASS] secrets in working tree & index  (23 file(s) scanned)
-[PASS] secrets in full git history  (7 commit(s), 38 unique blob(s) scanned)
+[PASS] secrets in working tree & index  (24 file(s) scanned)
+[PASS] secrets in full git history  (11 commit(s), 63 unique blob(s) scanned)
 [PASS] heavy artifacts & binaries
 [PASS] artifacts in git history
 ------------------------------------------------------------------------

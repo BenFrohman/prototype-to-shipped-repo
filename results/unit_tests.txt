@@ -12,11 +12,14 @@ test_secret_removed_from_head_still_found_in_history (test_preship_audit.DirtyRe
 test_secret_values_are_never_printed (test_preship_audit.DirtyRepoTests.test_secret_values_are_never_printed) ... ok
 test_untracked_unignored_env_fails (test_preship_audit.DirtyRepoTests.test_untracked_unignored_env_fails) ... ok
 test_bad_target_exit_2 (test_preship_audit.MiscTests.test_bad_target_exit_2) ... ok
+test_duplicate_history_findings_are_reported_once (test_preship_audit.MiscTests.test_duplicate_history_findings_are_reported_once) ... ok
 test_non_git_folder_warns_but_scans (test_preship_audit.MiscTests.test_non_git_folder_warns_but_scans) ... ok
+test_output_creates_missing_parent_directories (test_preship_audit.MiscTests.test_output_creates_missing_parent_directories) ... ok
 test_output_file_written (test_preship_audit.MiscTests.test_output_file_written) ... ok
+test_shallow_clone_history_scan_warns (test_preship_audit.MiscTests.test_shallow_clone_history_scan_warns) ... ok
 test_this_repository_is_clean (test_preship_audit.MiscTests.test_this_repository_is_clean) ... ok
 
 ----------------------------------------------------------------------
-Ran 17 tests
+Ran 20 tests
 
 OK

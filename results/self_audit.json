@@ -1,9 +1,9 @@
 {
   "tool": "preship_audit",
   "version": "1.0.0",
-  "target": "/workspace/prototype-to-shipped-repo",
+  "target": ".",
   "git_repository": true,
-  "tracked_files": 23,
+  "tracked_files": 24,
   "untracked_not_ignored_files": 0,
   "checks": [
     {
@@ -32,14 +32,14 @@
       "gate": "secrets",
       "status": "pass",
       "findings": 0,
-      "note": "23 file(s) scanned"
+      "note": "24 file(s) scanned"
     },
     {
       "name": "secrets in full git history",
       "gate": "secrets",
       "status": "pass",
       "findings": 0,
-      "note": "7 commit(s), 38 unique blob(s) scanned"
+      "note": "11 commit(s), 63 unique blob(s) scanned"
     },
     {
       "name": "heavy artifacts & binaries",
