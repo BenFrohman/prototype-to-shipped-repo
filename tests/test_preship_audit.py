@@ -312,5 +312,149 @@ class MiscTests(Base):
         self.assertEqual(rc, 0, out)
 
 
+class MergeGateTests(Base):
+    def check(self, r):
+        p = subprocess.run([sys.executable, str(AUDIT), "merge-check", str(r), "--json"],
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        return p.returncode, json.loads(p.stdout)
+
+    def record_path(self, r):
+        p = subprocess.run(["git", "-C", str(r), "rev-parse", "--git-path", "preship-audit-record.json"],
+                           check=True, stdout=subprocess.PIPE, text=True)
+        path = Path(p.stdout.strip())
+        return path if path.is_absolute() else r / path
+
+    def head(self, r):
+        return subprocess.run(["git", "-C", str(r), "rev-parse", "HEAD"], check=True,
+                              stdout=subprocess.PIPE, text=True).stdout.strip()
+
+    def commit(self, r, message="change"):
+        git(r, "add", "-A")
+        git(r, "commit", "-q", "--allow-empty", "-m", message)
+
+    def test_merge_check_requires_record(self):
+        r = self.clean_repo()
+        rc, res = self.check(r)
+        self.assertEqual(rc, 1)
+        self.assertEqual(res["status"], "FAIL")
+        self.assertIn("no audit record", " ".join(res["reasons"]))
+
+    def test_merge_check_passes_for_audited_head(self):
+        r = self.clean_repo()
+        self.assertEqual(run_audit(r)[0], 0)
+        rec = json.loads(self.record_path(r).read_text())
+        self.assertEqual(rec["status"], "PASS")
+        self.assertEqual(rec["commit"], self.head(r))
+        rc, res = self.check(r)
+        self.assertEqual(rc, 0, res)
+        self.assertEqual(res["status"], "PASS")
+        self.assertTrue(res["ci"].startswith("NOT CHECKED"))
+        self.assertTrue(res["owner_approval"].startswith("NOT CHECKED"))
+
+    def test_merge_check_fails_on_stale_sha(self):
+        r = self.clean_repo()
+        self.assertEqual(run_audit(r)[0], 0)
+        old = self.head(r)
+        self.commit(r)
+        rc, res = self.check(r)
+        self.assertEqual(rc, 1)
+        self.assertEqual(res["audited_commit"], old)
+        self.assertIn("stale audit", " ".join(res["reasons"]))
+        self.assertEqual(run_audit(r)[0], 0)
+        self.assertEqual(self.check(r)[0], 0)
+
+    def test_merge_check_fails_on_uncommitted_changes(self):
+        r = self.clean_repo()
+        self.assertEqual(run_audit(r)[0], 0)
+        (r / "main.py").write_text("print('changed')\n")
+        self.assertEqual(self.check(r)[0], 1)
+        git(r, "add", "main.py")
+        self.assertEqual(self.check(r)[0], 1)
+        git(r, "reset", "-q", "--hard", "HEAD")
+        self.assertEqual(self.check(r)[0], 0)
+        (r / "new.txt").write_text("untracked\n")
+        self.assertEqual(self.check(r)[0], 1)
+        # Auditing a dirty tree does not create a PASS record.
+        self.assertEqual(run_audit(r)[0], 0)
+        (r / "new.txt").unlink()
+        self.assertEqual(self.check(r)[0], 1)
+
+    def test_failed_audit_replaces_previous_pass(self):
+        r = self.clean_repo()
+        self.assertEqual(run_audit(r)[0], 0)
+        (r / "leak.py").write_text("KEY = '" + FAKE["xai"] + "'\n")
+        self.assertEqual(run_audit(r)[0], 1)
+        (r / "leak.py").unlink()
+        rc, res = self.check(r)
+        self.assertEqual(rc, 1)
+        self.assertEqual(json.loads(self.record_path(r).read_text())["status"], "FAIL")
+
+    def test_committed_secret_blocks_merge_check(self):
+        r = self.clean_repo()
+        (r / "leak.py").write_text("KEY = '" + FAKE["xai"] + "'\n")
+        self.commit(r)
+        self.assertEqual(run_audit(r)[0], 1)
+        self.assertEqual(self.check(r)[0], 1)
+
+    def test_partial_history_audit_cannot_pass_merge_check(self):
+        r = self.clean_repo()
+        self.assertEqual(run_audit(r)[0], 0)
+        self.assertEqual(run_audit(r, "--no-history")[0], 0)
+        self.assertEqual(self.check(r)[0], 1)
+        self.commit(r)
+        shallow = self.tmp / "shallow"
+        git(self.tmp, "clone", "-q", "--depth", "1", r.resolve().as_uri(), str(shallow))
+        self.assertEqual(run_audit(shallow)[0], 0)
+        rc, res = self.check(shallow)
+        self.assertEqual(rc, 1)
+        self.assertIn("full git history", " ".join(res["reasons"]))
+
+    def test_merge_check_rejects_corrupt_record(self):
+        r = self.clean_repo()
+        self.assertEqual(run_audit(r)[0], 0)
+        for bad in ("not json", "[]", "{}"):
+            self.record_path(r).write_text(bad)
+            self.assertEqual(self.check(r)[0], 1)
+
+    def test_merge_check_fails_when_other_refs_change(self):
+        r = self.clean_repo()
+        self.assertEqual(run_audit(r)[0], 0)
+        git(r, "branch", "other")
+        self.assertEqual(self.check(r)[0], 1)
+
+    def test_merge_check_rejects_hidden_index_changes(self):
+        r = self.clean_repo()
+        self.assertEqual(run_audit(r)[0], 0)
+        git(r, "update-index", "--assume-unchanged", "main.py")
+        (r / "main.py").write_text("print('hidden')\n")
+        self.assertEqual(run_audit(r)[0], 0)
+        self.assertEqual(self.check(r)[0], 1)
+
+    def test_merge_check_in_linked_worktree(self):
+        r = self.clean_repo()
+        wt = self.tmp / "worktree"
+        git(r, "worktree", "add", "-q", "-b", "linked", str(wt))
+        self.assertEqual(run_audit(r)[0], 0)
+        self.assertEqual(self.check(wt)[0], 1)
+        self.assertEqual(run_audit(wt)[0], 0)
+        self.assertEqual(self.check(wt)[0], 0)
+
+    def test_merge_check_needs_repository_root(self):
+        r = self.clean_repo()
+        self.assertEqual(run_audit(r)[0], 0)
+        self.assertEqual(self.check(r / ".github")[0], 1)
+        self.assertEqual(self.check(self.tmp)[0], 1)
+        p = subprocess.run([sys.executable, str(AUDIT), "merge-check", str(self.tmp / "missing")],
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        self.assertEqual(p.returncode, 2)
+
+    def test_merge_check_has_no_approval_bypass(self):
+        r = self.clean_repo()
+        for flag in ("--force", "--owner-approved", "--ci-green"):
+            p = subprocess.run([sys.executable, str(AUDIT), "merge-check", str(r), flag],
+                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            self.assertEqual(p.returncode, 2)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

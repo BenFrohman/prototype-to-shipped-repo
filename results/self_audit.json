@@ -1,9 +1,9 @@
 {
   "tool": "preship_audit",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "target": ".",
   "git_repository": true,
-  "tracked_files": 24,
+  "tracked_files": 25,
   "untracked_not_ignored_files": 0,
   "checks": [
     {
@@ -32,14 +32,14 @@
       "gate": "secrets",
       "status": "pass",
       "findings": 0,
-      "note": "24 file(s) scanned"
+      "note": "25 file(s) scanned"
     },
     {
       "name": "secrets in full git history",
       "gate": "secrets",
       "status": "pass",
       "findings": 0,
-      "note": "11 commit(s), 63 unique blob(s) scanned"
+      "note": "15 commit(s), 86 unique blob(s) scanned"
     },
     {
       "name": "heavy artifacts & binaries",

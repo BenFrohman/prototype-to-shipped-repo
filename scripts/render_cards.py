@@ -335,7 +335,8 @@ def card_04():
     d.line([(M + 28, top + 58), (M + left_w - 28, top + 58)], fill=SLATE, width=2)
     ci = (ROOT / "templates" / "ci-minimal.yml").read_text().splitlines()
     keep = [l for l in ci if l.strip()]
-    fm = mono(14)
+    step = min(21, (bot - top - 72 - 14) // max(1, len(keep)))
+    fm = mono(min(14, max(10, step - 3)) if step < 21 else 14)
     y = top + 72
     for ln in keep:
         indent = len(ln) - len(ln.lstrip(" "))
@@ -343,7 +344,7 @@ def card_04():
         if ln.strip().startswith("#"):
             col = DIM
         d.text((M + 28, y), ln.replace("  ", "  "), font=fm, fill=col)
-        y += 21
+        y += step
     # right: launch card rendered from JSON
     rx = M + left_w + 28
     d.text((rx, top - 2), "LAUNCH CARD ← results/verification.json", font=mono(19, "Bold"), fill=CHROME)

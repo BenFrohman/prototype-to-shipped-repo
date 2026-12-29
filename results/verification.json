@@ -7,8 +7,8 @@
     "git": "git version 2.47.3"
   },
   "unit_tests": {
-    "ran": 20,
-    "passed": 20,
+    "ran": 33,
+    "passed": 33,
     "failed": 0,
     "exit_code": 0
   },
@@ -19,7 +19,7 @@
     "checks_total": 7,
     "fail": 0,
     "warn": 0,
-    "history_note": "11 commit(s), 63 unique blob(s) scanned"
+    "history_note": "15 commit(s), 86 unique blob(s) scanned"
   },
   "demo_dirty_audit": {
     "exit_code": 1,
@@ -31,7 +31,7 @@
   },
   "metrics": [
     {
-      "value": "20/20",
+      "value": "33/33",
       "label": "unit tests passing",
       "detail": "tests/test_preship_audit.py"
     },

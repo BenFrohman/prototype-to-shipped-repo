@@ -66,7 +66,12 @@ def render(data: dict, out: Path, w=1200, h=760):
                fill=WHITE, anchor="mm")
         d.text((x + bw / 2, top + 180), m["label"].upper(), font=fm, fill=CHROME, anchor="mm")
         if m.get("detail"):
-            d.text((x + bw / 2, top + 214), m["detail"], font=font("JetBrains Mono/JetBrainsMono-VariableFont_wght.ttf", 17, "Regular"),
+            size_detail = 17
+            detail_font = font("JetBrains Mono/JetBrainsMono-VariableFont_wght.ttf", size_detail, "Regular")
+            while size_detail > 10 and d.textlength(m["detail"], font=detail_font) > bw - 20:
+                size_detail -= 1
+                detail_font = font("JetBrains Mono/JetBrainsMono-VariableFont_wght.ttf", size_detail, "Regular")
+            d.text((x + bw / 2, top + 214), m["detail"], font=detail_font,
                    fill=MUTED, anchor="mm")
 
     y = top + bh + 44

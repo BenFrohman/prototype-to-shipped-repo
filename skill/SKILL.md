@@ -23,6 +23,43 @@ gate as passed without the command output that proves it.
 5. **Proof-backed README & launch card** - every number in the README and launch
    graphic is read from a results file produced by a real run.
 
+## Merge gate
+
+An owner's approval to merge, push or publish ("okay, merge") never skips the
+clean-room audit. CI-green alone never means ready to merge.
+
+- Before any merge, push or publish, state whether the full clean-room audit
+  passed on the exact commit being merged, pushed or published. The full audit
+  covers security bugs, keys, secrets, passwords, and private or legal data.
+- If the audit hasn't run, or the commit changed since it ran, run it first.
+  Merge, push or publish only after an overall PASS.
+- When asked about readiness, report three separate statuses: **CI**,
+  **clean room**, and **owner approval**.
+
+Commit first, then audit and check that same commit:
+
+```bash
+python3 <playbook>/scripts/preship_audit.py "$TARGET"
+python3 <playbook>/scripts/preship_audit.py merge-check "$TARGET"
+```
+
+Every audit of a git repository root writes a record to
+`preship-audit-record.json` inside that worktree's git metadata directory (locate it with
+`git rev-parse --git-path preship-audit-record.json`). The record names the full
+commit SHA and is replaced by each later audit, so a failed or partial rerun
+invalidates an earlier PASS. It is never committed.
+
+`merge-check` exits 0 only when the record is PASS for the current HEAD, the
+working tree and index are clean, and the git refs haven't changed. It exits 1
+when the record is missing, failed, invalid or stale, and 2 for bad usage or a
+missing target. There is no bypass flag. Dirty trees, partial history scans,
+shallow clones, and files the scan couldn't fully read do not produce a PASS record.
+
+This command verifies the automated audit. It doesn't run a merge or push, and
+it doesn't check CI or owner approval; its output marks those as not checked.
+Run the rest of the full clean-room audit separately. The local record is a
+consistency check, not protection against someone editing git metadata.
+
 ## Inputs
 
 - `TARGET`: path to the local folder.
@@ -83,7 +120,8 @@ python3 <playbook>/scripts/preship_audit.py .   # audit the committed tree
 
 ### 5. CI workflow (gate 4)
 Make sure `.github/workflows/ci.yml` checks out full history (`fetch-depth: 0`),
-runs the tests, and runs `preship_audit.py`. Push and wait for the run **only
+runs the tests, and runs `preship_audit.py`. Complete the merge gate above first.
+Push and wait for the run **only
 after the owner has approved publishing**; confirm the conclusion is `success`
 from the Actions API/UI, not from assumption.
 
@@ -106,6 +144,8 @@ show. Show the draft to the owner; **never post, push, or change visibility
 without explicit approval.**
 
 ## Publishing boundary
+
+Complete the [merge gate](#merge-gate) immediately before publishing.
 
 Pushing to GitHub, creating a repository, changing visibility, cutting a release,
 and posting on X are externally visible actions. Prepare everything locally,
