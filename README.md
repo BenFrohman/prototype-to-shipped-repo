@@ -11,10 +11,11 @@ This repository pairs a drop-in Grok Bot skill with a zero-dependency pre-ship a
 | `skill/SKILL.md` | Drop-in Grok Bot skill: the end-to-end shipping workflow (scaffold → tests → secret scan → CI → verify → launch card → launch copy) |
 | `scripts/preship_audit.py` | Standalone Python 3 audit CLI (standard library only) |
 | `templates/ci-minimal.yml` | Reusable GitHub Actions CI template (tests + audit, full history) |
-| `tests/test_preship_audit.py` | Automated tests: clean repo, dirty repo with planted fake secrets, history leaks, allowlist, exit codes |
+| `tests/test_preship_audit.py` | Automated tests: clean repo, dirty repo with planted fake secrets, history leaks, allowlist, merge gate, exit codes |
 | `scripts/collect_results.py` | Runs the tests and audits and records real outputs in `results/` |
 | `scripts/render_launch_card.py` | Renders `results/launch_card.png` straight from `results/verification.json` |
 | `scripts/render_cards.py` | Renders the 5 playbook cards (requires Pillow and numpy) |
+| `CITATION.cff` | Citation metadata for this release |
 | `cards/` | The 5-card visual playbook (1600×1050 PNG) |
 
 ## The 5 pre-ship gates
@@ -24,6 +25,27 @@ This repository pairs a drop-in Grok Bot skill with a zero-dependency pre-ship a
 3. **License & Reproducible Build/Tests**
 4. **Green CI Workflow First**
 5. **Proof-Backed README & Launch Card**
+
+## Merge gate
+
+An owner's approval to merge, push or publish ("okay, merge") never skips the clean-room audit. CI-green alone never means ready to merge.
+
+- Before any merge, push or publish, state whether the full clean-room audit passed on the exact commit being merged, pushed or published. The full audit covers security bugs, keys, secrets, passwords, and private or legal data.
+- If the audit hasn't run, or the commit changed since it ran, run it first. Merge, push or publish only after an overall PASS.
+- When asked about readiness, report three separate statuses: **CI**, **clean room**, and **owner approval**.
+
+Commit first, then audit and check that same commit:
+
+```bash
+python3 scripts/preship_audit.py /path/to/your-repo
+python3 scripts/preship_audit.py merge-check /path/to/your-repo
+```
+
+Every audit of a git repository root writes a record to `preship-audit-record.json` inside that worktree's git metadata directory (locate it with `git rev-parse --git-path preship-audit-record.json`). The record names the full commit SHA and is replaced by each later audit, so a failed or partial rerun invalidates an earlier PASS. It is never committed.
+
+`merge-check` exits 0 only when the record is PASS for the current HEAD, the working tree and index are clean, and the git refs haven't changed. It exits 1 when the record is missing, failed, invalid or stale, and 2 for bad usage or a missing target. There is no bypass flag. Dirty trees, partial history scans, shallow clones, and files the scan couldn't fully read do not produce a PASS record.
+
+This command verifies the automated audit. It doesn't run a merge or push, and it doesn't check CI or owner approval; its output marks those as not checked. Run the rest of the full clean-room audit separately. The local record is a consistency check, not protection against someone editing git metadata.
 
 ## Prerequisites
 

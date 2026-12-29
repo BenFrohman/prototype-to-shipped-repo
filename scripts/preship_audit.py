@@ -24,14 +24,16 @@ from __future__ import annotations
 
 import argparse
 import fnmatch
+import hashlib
 import json
 import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 LARGE_FILE_BYTES = 5 * 1024 * 1024
 MAX_BLOB_BYTES = 20 * 1024 * 1024
 
@@ -96,6 +98,7 @@ class Audit:
         self.is_git = False
         self.tracked: list[str] = []
         self.untracked: list[str] = []
+        self.unscanned: list[str] = []
 
     # -- helpers ----------------------------------------------------------
     def git(self, *args: str, binary: bool = False):
@@ -228,9 +231,11 @@ class Audit:
                          location="index" if tracked else "working tree")
             try:
                 if p.stat().st_size > MAX_BLOB_BYTES:
+                    self.unscanned.append(rel)
                     continue
                 data = p.read_bytes()
             except OSError:
+                self.unscanned.append(rel)
                 continue
             scanned += 1
             self.scan_bytes(data, rel, "tracked file" if rel in self.tracked else "working tree")
@@ -281,10 +286,14 @@ class Audit:
             rc, size_s = self.git("cat-file", "-s", sha)
             try:
                 if int(size_s.strip()) > MAX_BLOB_BYTES:
+                    self.unscanned.append(path)
                     continue
             except ValueError:
+                self.unscanned.append(path)
                 continue
             rc, data = self.git("cat-file", "blob", sha, binary=True)
+            if rc != 0:
+                self.unscanned.append(path)
             self.scan_bytes(data, path, "git history", commit=c)
         # de-duplicate identical history findings
         uniq, keys = [], set()
@@ -410,8 +419,155 @@ def render_text(rep: dict) -> str:
     return "\n".join(out)
 
 
+def _git(root: Path, *args: str):
+    p = subprocess.run(["git", "-C", str(root), *args],
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    return p.returncode, p.stdout.decode("utf-8", "replace")
+
+
+def _gate_location(root: Path):
+    """Return the record path inside git metadata, or None for non-root/non-git targets."""
+    rc, top = _git(root, "rev-parse", "--show-toplevel")
+    if rc != 0 or not top.strip() or Path(top.strip()).resolve() != root.resolve():
+        return None
+    rc, p = _git(root, "rev-parse", "--git-path", "preship-audit-record.json")
+    if rc != 0 or not p.strip():
+        return None
+    path = Path(p.rstrip("\n"))
+    return path if path.is_absolute() else root / path
+
+
+def _gate_state(root: Path) -> dict:
+    reasons = []
+    rc, head = _git(root, "rev-parse", "--verify", "HEAD^{commit}")
+    head = head.strip() if rc == 0 else ""
+    if not head:
+        reasons.append("no commit at HEAD")
+    rc, status = _git(root, "status", "--porcelain=v1", "-z", "--untracked-files=all",
+                      "--ignore-submodules=none")
+    if rc != 0:
+        reasons.append("could not read git status")
+    elif status:
+        reasons.append("working tree or index has uncommitted changes")
+    rc, shallow = _git(root, "rev-parse", "--is-shallow-repository")
+    if rc != 0 or shallow.strip() != "false":
+        reasons.append("full git history is unavailable (shallow clone or git error)")
+    rc, index = _git(root, "ls-files", "-v", "-z")
+    if rc != 0:
+        reasons.append("could not read the git index")
+    else:
+        for entry in index.split("\0"):
+            if not entry:
+                continue
+            flag = entry[0]
+            if flag.islower() or flag == "S":
+                reasons.append("index has assume-unchanged or skip-worktree files that can hide changes")
+                break
+    rc, refs = _git(root, "for-each-ref", "--format=%(refname) %(objectname)")
+    if rc != 0:
+        reasons.append("could not read git refs")
+    return {"commit": head,
+            "refs_sha256": hashlib.sha256(refs.encode("utf-8", "surrogateescape")).hexdigest(),
+            "reasons": reasons}
+
+
+def _write_gate_record(path: Path, data: dict):
+    fd, tmp = tempfile.mkstemp(prefix=".preship-audit-", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2)
+            f.write("\n")
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+
+def merge_check(argv) -> int:
+    ap = argparse.ArgumentParser(
+        prog="preship_audit.py merge-check",
+        description="Fail unless a full PASS audit record exists for the current clean HEAD.")
+    ap.add_argument("target", nargs="?", default=".", help="repository root (default: .)")
+    ap.add_argument("--json", action="store_true", help="emit JSON")
+    args = ap.parse_args(argv)
+    root = Path(args.target).resolve()
+    if not root.is_dir():
+        print(f"preship_audit: target is not a directory: {args.target}", file=sys.stderr)
+        return 2
+
+    reasons = []
+    head = None
+    audited = None
+    path = _gate_location(root)
+    if path is None:
+        reasons.append("target is not the root of a git repository")
+    else:
+        state = _gate_state(root)
+        head = state["commit"] or None
+        reasons.extend(state["reasons"])
+        try:
+            if path.is_symlink():
+                raise ValueError("record is a symbolic link")
+            rec = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(rec, dict):
+                raise ValueError("record is not a JSON object")
+        except FileNotFoundError:
+            rec = None
+            reasons.append("no audit record; run the full audit first")
+        except (OSError, ValueError) as e:
+            rec = None
+            reasons.append(f"audit record is unreadable or invalid ({type(e).__name__}); run the full audit again")
+        if rec is not None:
+            audited = rec.get("commit")
+            if (rec.get("tool") != "preship_audit" or rec.get("schema") != 1
+                    or rec.get("version") != VERSION):
+                reasons.append("audit record was not written by this version of preship_audit")
+            if rec.get("status") != "PASS":
+                reasons.append("latest audit did not record a full PASS")
+                prior = rec.get("reasons")
+                if isinstance(prior, list):
+                    reasons.extend(str(x) for x in prior if str(x) not in reasons)
+            if rec.get("history_scanned") is not True or rec.get("fail") != 0 or isinstance(rec.get("fail"), bool):
+                reasons.append("audit record does not show a successful full-history scan")
+            if not head or audited != head:
+                reasons.append(f"stale audit: recorded commit {audited}, current HEAD {head}")
+            elif rec.get("refs_sha256") != state["refs_sha256"]:
+                reasons.append("git refs changed since the audit")
+
+    reasons = list(dict.fromkeys(reasons))
+    ok = not reasons
+    clean = f"PASS - automated audit recorded for {head}" if ok else "FAIL - " + "; ".join(reasons)
+    result = {
+        "tool": "preship_audit",
+        "commit": head,
+        "audited_commit": audited,
+        "ci": "NOT CHECKED - verify CI separately for this commit",
+        "clean_room_automated_audit": clean,
+        "owner_approval": "NOT CHECKED - confirm separately; approval never skips the audit",
+        "status": "PASS" if ok else "FAIL",
+        "reasons": reasons,
+        "exit_code": 0 if ok else 1,
+    }
+    if args.json:
+        print(json.dumps(result, indent=2))
+    else:
+        print(f"CI: {result['ci']}")
+        print(f"Clean room: {clean}")
+        print(f"Owner approval: {result['owner_approval']}")
+        print(f"MERGE CHECK: {result['status']}")
+        if ok:
+            print("This covers the automated preship_audit only; the full clean-room audit still applies.")
+        else:
+            print("Do not merge, push or publish. Run the full audit on the committed HEAD.")
+    return result["exit_code"]
+
+
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="Pre-ship audit: secrets, history, hygiene, artifacts.")
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] == "merge-check":
+        return merge_check(argv[1:])
+    ap = argparse.ArgumentParser(description="Pre-ship audit: secrets, history, hygiene, artifacts. "
+                                 "Use 'merge-check [TARGET]' to verify the audit record for HEAD.")
     ap.add_argument("target", nargs="?", default=".", help="repository directory (default: .)")
     ap.add_argument("--json", action="store_true", help="emit a JSON report instead of text")
     ap.add_argument("--no-history", action="store_true", help="skip the full git history scan")
@@ -424,7 +580,23 @@ def main(argv=None) -> int:
     if not root.is_dir():
         print(f"preship_audit: target is not a directory: {args.target}", file=sys.stderr)
         return 2
-    rep = Audit(root, args.allow, scan_history=not args.no_history).run()
+    record_path = _gate_location(root)
+    before = _gate_state(root) if record_path is not None else None
+    if record_path is not None:
+        # Invalidate any earlier PASS before starting, including if this run is interrupted.
+        try:
+            _write_gate_record(record_path, {
+                "tool": "preship_audit", "schema": 1, "version": VERSION,
+                "status": "FAIL", "commit": before["commit"],
+                "reasons": ["audit did not finish"], "history_scanned": False,
+                "fail": None,
+            })
+        except OSError as e:
+            print(f"preship_audit: could not write audit record ({e.strerror}); "
+                  "do not merge or publish using this audit", file=sys.stderr)
+            return 2
+    audit = Audit(root, args.allow, scan_history=not args.no_history)
+    rep = audit.run()
     text = json.dumps(rep, indent=2) if args.json else render_text(rep)
     print(text)
     if args.output:
@@ -432,6 +604,32 @@ def main(argv=None) -> int:
         if out_path.parent and not out_path.parent.exists():
             out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(text + "\n", encoding="utf-8")
+    if record_path is not None:
+        after = _gate_state(root)
+        reasons = list(before["reasons"]) + list(after["reasons"])
+        if (before["commit"], before["refs_sha256"]) != (after["commit"], after["refs_sha256"]):
+            reasons.append("repository changed during the audit")
+        if args.no_history:
+            reasons.append("history scan was skipped (--no-history)")
+        if rep["exit_code"] != 0:
+            reasons.append(f"audit found {rep['summary']['fail']} FAIL finding(s)")
+        if audit.unscanned:
+            reasons.append(f"{len(set(audit.unscanned))} file path(s) were too large or unreadable "
+                           "and were not fully scanned")
+        reasons = list(dict.fromkeys(reasons))
+        try:
+            _write_gate_record(record_path, {
+                "tool": "preship_audit", "schema": 1, "version": VERSION,
+                "status": "FAIL" if reasons else "PASS",
+                "commit": before["commit"],
+                "refs_sha256": before["refs_sha256"],
+                "history_scanned": not args.no_history,
+                "fail": rep["summary"]["fail"],
+                "reasons": reasons,
+            })
+        except OSError as e:
+            print(f"preship_audit: could not write audit record ({e.strerror})", file=sys.stderr)
+            return 2
     return rep["exit_code"]
 
 
