@@ -15,11 +15,11 @@
   "self_audit": {
     "exit_code": 0,
     "clean": true,
-    "checks_passed": 6,
+    "checks_passed": 7,
     "checks_total": 7,
     "fail": 0,
-    "warn": 1,
-    "history_note": "13 commit(s), 80 unique blob(s) scanned"
+    "warn": 0,
+    "history_note": "15 commit(s), 86 unique blob(s) scanned"
   },
   "demo_dirty_audit": {
     "exit_code": 1,
@@ -36,9 +36,9 @@
       "detail": "tests/test_preship_audit.py"
     },
     {
-      "value": "6/7",
+      "value": "7/7",
       "label": "self-audit checks",
-      "detail": "0 fail \u00b7 1 warn"
+      "detail": "0 fail \u00b7 0 warn"
     },
     {
       "value": "8",
